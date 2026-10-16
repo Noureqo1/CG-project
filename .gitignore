@@ -1,0 +1,9 @@
+.env
+secrets/
+*.log
+/tmp/
+
+claude/
+node_modules/
+dist/theme-verify/
+dist/ui-verify/
