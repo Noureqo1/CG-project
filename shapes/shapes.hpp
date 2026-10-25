@@ -8,3 +8,6 @@
 Mesh create_star_mesh();
 Mesh create_heart_mesh();
 Mesh create_smiley_mesh();
+
+// The basket of the catching game: a rectangle from (-1, -1) to (1, 1).
+Mesh create_basket_mesh();

@@ -2,17 +2,15 @@
 
 A computer graphics course project built with **C++20** and **OpenGL 3.3 (core profile)**, using GLFW for windowing and input, GLAD for loading OpenGL functions, and GLM for math. The project is developed in phases, starting from the Lab 3 code.
 
-## Current Status — Phase 1
-A 2D scene where one of the team's three shapes follows the mouse:
+## Current Status — Phase 2
+A 2D catching game: a basket at the bottom follows the mouse and catches the team's shapes (star, heart, smiley) that fall from the top, one every second. Each catch prints `Score: N`; when a shape falls out of the bottom, `Game Over! Final score: N` is printed and the game quits.
 
-| Key | Shape |
+| Input | Action |
 |---|---|
-| `1` | 5-point star |
-| `2` | Heart |
-| `3` | Smiley face |
+| Mouse (x) | Move the basket |
 | `ESC` | Quit |
 
-See [docs/Phase1.md](docs/Phase1.md) for full details.
+See [docs/Phase2.md](docs/Phase2.md) for the implementation details and a discussion Q&A, and [docs/Phase1.md](docs/Phase1.md) for Phase 1 (window, shapes, input).
 
 ## Requirements
 - Windows with **Visual Studio 2022** (MSVC, Desktop development with C++)
@@ -62,12 +60,14 @@ CG-project/
 │   ├── shapes.hpp      # Shape-creation function declarations
 │   ├── star.cpp        # Star
 │   ├── heart.cpp       # Heart
-│   └── smiley.cpp      # Smiley face
+│   ├── smiley.cpp      # Smiley face
+│   └── basket.cpp      # Basket rectangle (Phase 2)
 ├── shaders/
 │   ├── main.vert       # Vertex shader (MVP transform)
 │   └── main.frag       # Fragment shader (vertex color × tint)
 ├── docs/
 │   ├── Phase1.md       # Phase 1 features
+│   ├── Phase2.md       # Phase 2 catching game + Q&A
 │   └── labs/           # Lab handouts used as reference
 ├── vendor/             # GLFW, GLAD, GLM
 ├── CMakeLists.txt
@@ -78,4 +78,4 @@ CG-project/
 1. Create `shapes/<name>.cpp` with a `Mesh create_<name>_mesh()` function (shape centered at the origin, radius ≈ 1).
 2. Declare it in `shapes/shapes.hpp`.
 3. Add the file to `add_executable` in `CMakeLists.txt`.
-4. Increase `SHAPE_COUNT` in `main.cpp` and add the mesh to the `shapes` array.
+4. Increase `SHAPE_COUNT` in `main.cpp` and add the mesh to the `shapes` array (it will then be picked randomly as a falling shape).

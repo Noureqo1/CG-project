@@ -20,6 +20,7 @@ add_executable(lab3
    shapes/star.cpp
    shapes/heart.cpp
    shapes/smiley.cpp
+   shapes/basket.cpp
    vendor/glad/src/gl.c
 )
 # This tells the compiler where to find the header files for our project, GLFW and glad.
