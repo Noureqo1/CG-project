@@ -1,4 +1,6 @@
-# Phase 2 — Catch the Shapes (2D Mini-Game)
+# Catch the Shapes (2D Mini-Game)
+
+> **Archived.** This was a 2D exercise built on Phase 1, before the course's real Phase 2 (the 3D game engine, see [Phase2.md](Phase2.md)). The engine replaced this code in `main.cpp`; the game itself is kept in git history (commit `efbd307`). The basket mesh (`shapes/basket.cpp`) was removed with it. The file names below refer to that commit.
 
 ## Objective
 Extend Phase 1 into a small 2D game: a **basket** at the bottom of the window follows the mouse and catches **shapes that fall from the top**. Everything uses what was covered in Lab 2 (buffers, VAOs, shaders) and Lab 3 (uniforms, matrices, the game loop).

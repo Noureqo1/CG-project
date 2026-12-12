@@ -2,15 +2,24 @@
 
 A computer graphics course project built with **C++20** and **OpenGL 3.3 (core profile)**, using GLFW for windowing and input, GLAD for loading OpenGL functions, and GLM for math. The project is developed in phases, starting from the Lab 3 code.
 
-## Current Status — Phase 2
-A 2D catching game: a basket at the bottom follows the mouse and catches the team's shapes (star, heart, smiley) that fall from the top, one every second. Each catch prints `Score: N`; when a shape falls out of the bottom, `Game Over! Final score: N` is printed and the game quits.
+## Current Status — Phase 2: Simple Game Engine
+A small, general-purpose 3D engine with an **Entity Component System**. The whole scene comes from a JSON file in `config/` and is read at run time, so it can be changed without recompiling:
+- assets: shaders, textures, samplers, meshes, materials;
+- entities in a scene graph, with their components;
+- systems;
+- render settings: sky and post-processing.
+
+A forward renderer draws the opaque objects, then the sky, then the transparent objects from far to near, then the post-processing effects.
 
 | Input | Action |
 |---|---|
-| Mouse (x) | Move the basket |
+| Hold left mouse + move | Look around |
+| `W` `A` `S` `D` | Move forward / left / backward / right |
+| `Q` / `E` | Move up / down |
+| `Left Shift` | Move faster |
 | `ESC` | Quit |
 
-See [docs/Phase2.md](docs/Phase2.md) for the implementation details and a discussion Q&A, and [docs/Phase1.md](docs/Phase1.md) for Phase 1 (window, shapes, input).
+See [docs/Phase2.md](docs/Phase2.md) for the architecture, the scene file format and a discussion Q&A, and [docs/Phase1.md](docs/Phase1.md) for Phase 1 (window, shapes, input). [docs/CatchGame.md](docs/CatchGame.md) documents an earlier 2D exercise, kept in git history only.
 
 ## Requirements
 - Windows with **Visual Studio 2022** (MSVC, Desktop development with C++)
@@ -19,7 +28,11 @@ See [docs/Phase2.md](docs/Phase2.md) for the implementation details and a discus
 - **GNU Make** (e.g. `scoop install make`)
 - A GPU/driver supporting OpenGL 3.3
 
-All other dependencies are in `vendor/` (GLFW, GLAD, GLM).
+All other dependencies are in `vendor/`:
+- GLFW, GLAD, GLM;
+- nlohmann/json (scene files);
+- stb_image / stb_image_write (textures, screenshots);
+- tinyobjloader (OBJ models).
 
 ## Build & Run
 All commands are in the [Makefile](Makefile). Each one loads the MSVC environment by itself, so run them from any terminal:
@@ -27,7 +40,8 @@ All commands are in the [Makefile](Makefile). Each one loads the MSVC environmen
 | Command | What it does |
 |---|---|
 | `make` / `make build` | Configure `build/` with CMake + Ninja (first time only), then build |
-| `make run` | Build, then launch `build/lab3.exe` |
+| `make run` | Build, then run `build/lab3.exe` with `config/scene.jsonc` |
+| `make run CONFIG=config/scene-ortho.jsonc` | Run another scene |
 | `make configure` | Re-run CMake to regenerate the build files |
 | `make clean` | Delete the `build/` folder |
 | `make rebuild` | `clean` then `build` |
@@ -42,40 +56,50 @@ Manual build without Make (from an "x64 Native Tools Command Prompt for VS 2022"
 ```bat
 cmake -B build -G Ninja
 cmake --build build
-cd build
-lab3.exe
+build\lab3.exe -c config/scene.jsonc
 ```
 
-> The program loads shaders from `../shaders/`, so it must be run from inside `build/`.
+Command-line options of `lab3.exe`:
+
+| Option | Meaning |
+|---|---|
+| `-c <file>` | Scene file to load (default `config/scene.jsonc`) |
+| `-f <n>` | Quit after `n` frames |
+| `-s <file.png>` | With `-f`, save the last frame as a PNG |
+
+> Paths in the scene files are relative to the **project root**, so run the program from there (as `make run` does).
 >
 > If CMake says the cache was created in a different directory, run `make rebuild`.
 
 ## Project Structure
 ```
 CG-project/
-├── main.cpp            # Initialization, input handling, game loop
-├── mesh.hpp            # Vertex format and Mesh (VAO/VBO/EBO)
-├── shader.hpp          # Shader program loading
-├── shapes/
-│   ├── shapes.hpp      # Shape-creation function declarations
-│   ├── star.cpp        # Star
-│   ├── heart.cpp       # Heart
-│   ├── smiley.cpp      # Smiley face
-│   └── basket.cpp      # Basket rectangle (Phase 2)
-├── shaders/
-│   ├── main.vert       # Vertex shader (MVP transform)
-│   └── main.frag       # Fragment shader (vertex color × tint)
-├── docs/
-│   ├── Phase1.md       # Phase 1 features
-│   ├── Phase2.md       # Phase 2 catching game + Q&A
-│   └── labs/           # Lab handouts used as reference
-├── vendor/             # GLFW, GLAD, GLM
+├── main.cpp            # Command-line options, reads the scene file, runs the Application
+├── engine/
+│   ├── application.*   # Window, game loop, scene loading, screenshots
+│   ├── input.*         # Keyboard/mouse state
+│   ├── asset-loader.*  # AssetLoader<T>: name -> shared asset
+│   ├── deserialize-utils.*  # JSON -> glm, OpenGL constant names
+│   ├── ecs/            # World, Entity, Component, Transform
+│   ├── components/     # Camera, Mesh Renderer, Free Camera Controller, Movement
+│   ├── systems/        # Forward renderer, movement, free camera controller
+│   ├── material/       # PipelineState, Material, TintedMaterial, TexturedMaterial
+│   ├── mesh/           # Vertex, Mesh, OBJ loader, builtin meshes
+│   ├── shader/         # ShaderProgram
+│   └── texture/        # Texture2D, Sampler
+├── shapes/             # Phase 1 shapes (star, heart, smiley), usable as builtin meshes
+├── assets/
+│   ├── shaders/        # mesh.vert, tinted.frag, textured.frag, fullscreen.vert, postprocess/*.frag
+│   ├── textures/       # Generated PNG textures (incl. the sky)
+│   └── models/         # Generated OBJ models
+├── config/             # Scene files (*.jsonc)
+├── tools/
+│   └── generate_assets.py   # Regenerates assets/textures and assets/models
+├── docs/               # Phase docs and lab handouts
+├── vendor/             # Third-party libraries
 ├── CMakeLists.txt
-└── Makefile            # build / run / clean commands
+└── Makefile
 ```
 
-## Adding a Shape
-1. Create `shapes/<name>.cpp` with a `Mesh create_<name>_mesh()` function (shape centered at the origin, radius ≈ 1).
-2. Declare it in `shapes/shapes.hpp`.
-3. Add the file to `add_executable` in `CMakeLists.txt`.
-4. Increase `SHAPE_COUNT` in `main.cpp` and add the mesh to the `shapes` array (it will then be picked randomly as a falling shape).
+## Making a Scene
+Copy a file from `config/`, edit it, and run it with `make run CONFIG=config/<your-file>.jsonc`. The format is described in [docs/Phase2.md](docs/Phase2.md#scene-file-reference). To regenerate the demo textures and models, run `python -I tools/generate_assets.py`.
