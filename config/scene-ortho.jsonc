@@ -1,0 +1,84 @@
+// A second scene to show that the engine is not tied to one setup:
+// an orthographic camera looking down at an angle (like a strategy or puzzle game), and a grayscale post-processing effect.
+{
+    "window": {
+        "title": "Phase 2 - Orthographic Camera",
+        "size": { "width": 1280, "height": 720 },
+        "fullscreen": false
+    },
+    "scene": {
+        "assets": {
+            "shaders": {
+                "tinted":   { "vs": "assets/shaders/mesh.vert", "fs": "assets/shaders/tinted.frag" },
+                "textured": { "vs": "assets/shaders/mesh.vert", "fs": "assets/shaders/textured.frag" }
+            },
+            "textures": {
+                "checkers": "assets/textures/checkers.png",
+                "bricks":   "assets/textures/bricks.png"
+            },
+            "samplers": {
+                "pixelated": { "MIN_FILTER": "GL_NEAREST", "MAG_FILTER": "GL_NEAREST" },
+                "default":   { "MIN_FILTER": "GL_LINEAR_MIPMAP_LINEAR", "MAG_FILTER": "GL_LINEAR" }
+            },
+            "meshes": {
+                "cube":  "builtin:cube",
+                "plane": "builtin:plane",
+                "star":  "builtin:star"
+            },
+            "materials": {
+                "board": {
+                    "type": "textured", "shader": "textured", "texture": "checkers", "sampler": "pixelated",
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "wall": {
+                    "type": "textured", "shader": "textured", "texture": "bricks", "sampler": "default",
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "piece": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.9, 0.3, 0.2, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "star": {
+                    "type": "tinted", "shader": "tinted", "tint": [1, 1, 1, 1],
+                    "pipelineState": { "faceCulling": { "enabled": false }, "depthTesting": { "enabled": true } }
+                }
+            }
+        },
+        "renderer": {
+            "clearColor": [0.85, 0.9, 1.0, 1.0],
+            // Only half of the grayscale is applied, so a little color remains
+            "postprocess": [
+                { "fs": "assets/shaders/postprocess/grayscale.frag", "uniforms": { "strength": 0.6 } }
+            ]
+        },
+        "systems": [
+            { "type": "free-camera-controller" },
+            { "type": "movement" }
+        ],
+        "world": [
+            {
+                "name": "camera",
+                "position": [12, 12, 12],
+                "rotation": [-35, 45, 0],
+                "components": [
+                    // An orthographic camera shows 14 world units vertically, whatever the distance
+                    { "type": "Camera", "cameraType": "orthographic", "orthographicHeight": 14, "near": 0.1, "far": 100 },
+                    { "type": "Free Camera Controller" }
+                ]
+            },
+            { "name": "board", "scale": [8, 1, 8], "components": [ { "type": "Mesh Renderer", "mesh": "plane", "material": "board" } ] },
+            { "name": "wall-1", "position": [-4.25, 0.5, 0], "scale": [0.5, 1, 9], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "wall" } ] },
+            { "name": "wall-2", "position": [0, 0.5, -4.25], "scale": [8, 1, 0.5], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "wall" } ] },
+            { "name": "piece-1", "position": [-1.5, 0.5, 1.5], "scale": 0.8, "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "piece" } ] },
+            { "name": "piece-2", "position": [2.5, 0.5, -0.5], "scale": 0.8, "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "piece" } ] },
+            {
+                "name": "goal",
+                "position": [2.5, 1.5, 2.5],
+                "components": [
+                    { "type": "Mesh Renderer", "mesh": "star", "material": "star" },
+                    { "type": "Movement", "angularVelocity": [0, 90, 0] }
+                ]
+            }
+        ]
+    }
+}

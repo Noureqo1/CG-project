@@ -1,0 +1,98 @@
+// A scene with several post-processing effects applied one after the other.
+// Each effect reads the image written by the previous one (the renderer swaps between two framebuffers),
+// and the last one writes to the window. Remove or reorder entries in "postprocess" to see each effect alone.
+{
+    "window": {
+        "title": "Phase 2 - Post-processing Chain",
+        "size": { "width": 1280, "height": 720 },
+        "fullscreen": false
+    },
+    "scene": {
+        "assets": {
+            "shaders": {
+                "tinted":   { "vs": "assets/shaders/mesh.vert", "fs": "assets/shaders/tinted.frag" },
+                "textured": { "vs": "assets/shaders/mesh.vert", "fs": "assets/shaders/textured.frag" }
+            },
+            "textures": {
+                "marble": "assets/textures/marble.png",
+                "sky":    "assets/textures/sky.png"
+            },
+            "samplers": {
+                "default": { "MIN_FILTER": "GL_LINEAR_MIPMAP_LINEAR", "MAG_FILTER": "GL_LINEAR" },
+                "sky":     { "MIN_FILTER": "GL_LINEAR", "MAG_FILTER": "GL_LINEAR", "WRAP_T": "GL_CLAMP_TO_EDGE" }
+            },
+            "meshes": {
+                "torus":  "assets/models/torus.obj",
+                "cube":   "assets/models/cube.obj",
+                "heart":  "builtin:heart"
+            },
+            "materials": {
+                "marble": {
+                    "type": "textured", "shader": "textured", "texture": "marble", "sampler": "default",
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "orange": {
+                    "type": "tinted", "shader": "tinted", "tint": [1.0, 0.55, 0.1, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "heart": {
+                    "type": "tinted", "shader": "tinted", "tint": [1, 1, 1, 1],
+                    "pipelineState": { "faceCulling": { "enabled": false }, "depthTesting": { "enabled": true } }
+                },
+                "sky": {
+                    "type": "textured", "shader": "textured", "texture": "sky", "sampler": "sky",
+                    "pipelineState": {
+                        "faceCulling": { "enabled": true, "culledFace": "GL_FRONT" },
+                        "depthTesting": { "enabled": true, "function": "GL_LEQUAL" },
+                        "depthMask": false
+                    }
+                }
+            }
+        },
+        "renderer": {
+            "sky": { "material": "sky" },
+            "postprocess": [
+                { "fs": "assets/shaders/postprocess/chromatic-aberration.frag", "uniforms": { "strength": 6.0 } },
+                { "fs": "assets/shaders/postprocess/radial-blur.frag", "uniforms": { "strength": 0.06 } },
+                { "fs": "assets/shaders/postprocess/vignette.frag", "uniforms": { "strength": 0.8, "radius": 0.3 } }
+            ]
+        },
+        "systems": [
+            { "type": "free-camera-controller" },
+            { "type": "movement" }
+        ],
+        "world": [
+            {
+                "name": "camera",
+                "position": [0, 0, 9],
+                "components": [
+                    { "type": "Camera", "fovY": 70, "near": 0.1, "far": 100 },
+                    { "type": "Free Camera Controller" }
+                ]
+            },
+            {
+                // A ring of cubes: the ring spins, and each cube also spins on its own (scene graph).
+                "name": "ring",
+                "components": [ { "type": "Movement", "angularVelocity": [0, 0, 20] } ],
+                "children": [
+                    { "name": "c0", "position": [ 4,  0, 0], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "orange" }, { "type": "Movement", "angularVelocity": [90, 0, 0] } ] },
+                    { "name": "c1", "position": [ 2,  3.46, 0], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "marble" }, { "type": "Movement", "angularVelocity": [0, 90, 0] } ] },
+                    { "name": "c2", "position": [-2,  3.46, 0], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "orange" }, { "type": "Movement", "angularVelocity": [90, 0, 0] } ] },
+                    { "name": "c3", "position": [-4,  0, 0], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "marble" }, { "type": "Movement", "angularVelocity": [0, 90, 0] } ] },
+                    { "name": "c4", "position": [-2, -3.46, 0], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "orange" }, { "type": "Movement", "angularVelocity": [90, 0, 0] } ] },
+                    { "name": "c5", "position": [ 2, -3.46, 0], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "marble" }, { "type": "Movement", "angularVelocity": [0, 90, 0] } ] }
+                ]
+            },
+            {
+                "name": "torus",
+                "scale": 2,
+                "components": [ { "type": "Mesh Renderer", "mesh": "torus", "material": "marble" }, { "type": "Movement", "angularVelocity": [30, 50, 0] } ]
+            },
+            {
+                "name": "heart",
+                "scale": 0.8,
+                "components": [ { "type": "Mesh Renderer", "mesh": "heart", "material": "heart" }, { "type": "Movement", "angularVelocity": [0, 60, 0] } ]
+            }
+        ]
+    }
+}

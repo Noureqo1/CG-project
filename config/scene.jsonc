@@ -1,0 +1,249 @@
+// The main demo scene of the Phase 2 engine.
+// Everything here is read at run time: edit this file and restart the program to change the scene (no rebuild needed).
+// All paths are relative to the project root.
+{
+    "window": {
+        "title": "Phase 2 - Simple Game Engine",
+        "size": { "width": 1280, "height": 720 },
+        "fullscreen": false
+    },
+    "scene": {
+        // ------------------------------------------------------------------ Assets ------------------------------------------------------------------
+        // Every asset has a name. Components, materials and the renderer refer to assets by these names.
+        "assets": {
+            "shaders": {
+                "tinted":   { "vs": "assets/shaders/mesh.vert", "fs": "assets/shaders/tinted.frag" },
+                "textured": { "vs": "assets/shaders/mesh.vert", "fs": "assets/shaders/textured.frag" }
+            },
+            "textures": {
+                "ground":   "assets/textures/ground.png",
+                "bricks":   "assets/textures/bricks.png",
+                "marble":   "assets/textures/marble.png",
+                "checkers": "assets/textures/checkers.png",
+                "glass":    "assets/textures/glass.png",
+                "sky":      "assets/textures/sky.png"
+            },
+            "samplers": {
+                // Smooth: linear filtering with mipmaps, repeating the texture outside [0, 1]
+                "default": { "MIN_FILTER": "GL_LINEAR_MIPMAP_LINEAR", "MAG_FILTER": "GL_LINEAR", "WRAP_S": "GL_REPEAT", "WRAP_T": "GL_REPEAT" },
+                // Pixelated: nearest filtering shows the individual texels when close
+                "pixelated": { "MIN_FILTER": "GL_NEAREST", "MAG_FILTER": "GL_NEAREST" },
+                // For the sky: no repetition at the top and bottom edges (the poles)
+                "sky": { "MIN_FILTER": "GL_LINEAR", "MAG_FILTER": "GL_LINEAR", "WRAP_S": "GL_REPEAT", "WRAP_T": "GL_CLAMP_TO_EDGE" }
+            },
+            "meshes": {
+                "cube":   "assets/models/cube.obj",
+                "sphere": "assets/models/sphere.obj",
+                "torus":  "assets/models/torus.obj",
+                "plane":  "assets/models/plane.obj",
+                // Meshes built into the engine (the team's Phase 1 shapes)
+                "star":   "builtin:star",
+                "heart":  "builtin:heart",
+                "smiley": "builtin:smiley"
+            },
+            "materials": {
+                // ---- Opaque materials: back faces culled, depth test on, no blending ----
+                "ground": {
+                    "type": "textured", "shader": "textured", "texture": "ground", "sampler": "default",
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "bricks": {
+                    "type": "textured", "shader": "textured", "texture": "bricks", "sampler": "default",
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "marble": {
+                    "type": "textured", "shader": "textured", "texture": "marble", "sampler": "default",
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "checkers": {
+                    "type": "textured", "shader": "textured", "texture": "checkers", "sampler": "pixelated",
+                    "tint": [1.0, 0.85, 0.6, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "gold": {
+                    "type": "tinted", "shader": "tinted", "tint": [1.0, 0.8, 0.2, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "blue": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.25, 0.45, 1.0, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "gray": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.75, 0.75, 0.8, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                // The Phase 1 shapes are flat, so culling is disabled to see them from both sides. The tint is white,
+                // so the vertex colors of each shape are kept.
+                "shape": {
+                    "type": "tinted", "shader": "tinted", "tint": [1.0, 1.0, 1.0, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": false }, "depthTesting": { "enabled": true } }
+                },
+
+                // ---- Transparent materials: blending on, depth writes off (so they don't hide each other), drawn far to near ----
+                "glass": {
+                    "type": "textured", "shader": "textured", "texture": "glass", "sampler": "default",
+                    "transparent": true,
+                    "pipelineState": {
+                        "faceCulling": { "enabled": false },
+                        "depthTesting": { "enabled": true },
+                        "blending": { "enabled": true, "sourceFactor": "GL_SRC_ALPHA", "destinationFactor": "GL_ONE_MINUS_SRC_ALPHA" },
+                        "depthMask": false
+                    }
+                },
+                "red-glass": {
+                    "type": "tinted", "shader": "tinted", "tint": [1.0, 0.15, 0.15, 0.5], "transparent": true,
+                    "pipelineState": {
+                        "faceCulling": { "enabled": false }, "depthTesting": { "enabled": true },
+                        "blending": { "enabled": true, "sourceFactor": "GL_SRC_ALPHA", "destinationFactor": "GL_ONE_MINUS_SRC_ALPHA" },
+                        "depthMask": false
+                    }
+                },
+                "green-glass": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.15, 1.0, 0.15, 0.5], "transparent": true,
+                    "pipelineState": {
+                        "faceCulling": { "enabled": false }, "depthTesting": { "enabled": true },
+                        "blending": { "enabled": true, "sourceFactor": "GL_SRC_ALPHA", "destinationFactor": "GL_ONE_MINUS_SRC_ALPHA" },
+                        "depthMask": false
+                    }
+                },
+                "blue-glass": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.15, 0.3, 1.0, 0.5], "transparent": true,
+                    "pipelineState": {
+                        "faceCulling": { "enabled": false }, "depthTesting": { "enabled": true },
+                        "blending": { "enabled": true, "sourceFactor": "GL_SRC_ALPHA", "destinationFactor": "GL_ONE_MINUS_SRC_ALPHA" },
+                        "depthMask": false
+                    }
+                },
+                // An additive "ghost": adds its color to what is behind (GL_ONE, GL_ONE) and only writes red and blue (color mask).
+                "ghost": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.5, 0.5, 0.5, 1.0], "transparent": true,
+                    "pipelineState": {
+                        "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true },
+                        "blending": { "enabled": true, "sourceFactor": "GL_ONE", "destinationFactor": "GL_ONE" },
+                        "colorMask": [true, false, true, true],
+                        "depthMask": false
+                    }
+                },
+
+                // ---- The sky: seen from inside the sphere, so the front faces are culled. GL_LEQUAL lets it pass where
+                //      the depth is still the cleared value 1 (the renderer puts the sky exactly on the far plane). ----
+                "sky": {
+                    "type": "textured", "shader": "textured", "texture": "sky", "sampler": "sky",
+                    "pipelineState": {
+                        "faceCulling": { "enabled": true, "culledFace": "GL_FRONT" },
+                        "depthTesting": { "enabled": true, "function": "GL_LEQUAL" },
+                        "depthMask": false
+                    }
+                }
+            }
+        },
+
+        // ------------------------------------------------------------------ Renderer ------------------------------------------------------------------
+        "renderer": {
+            "clearColor": [0.1, 0.1, 0.15, 1.0],
+            "sky": { "material": "sky" }, // The mesh defaults to a builtin sphere
+            "postprocess": [
+                { "fs": "assets/shaders/postprocess/vignette.frag", "uniforms": { "strength": 0.7, "radius": 0.45 } }
+            ]
+        },
+
+        // ------------------------------------------------------------------ Systems ------------------------------------------------------------------
+        // Run every frame in this order, before the renderer.
+        "systems": [
+            { "type": "free-camera-controller" },
+            { "type": "movement" }
+        ],
+
+        // ------------------------------------------------------------------ World ------------------------------------------------------------------
+        // Rotations are [pitch, yaw, roll] in degrees. "children" are placed relative to their parent.
+        "world": [
+            {
+                "name": "camera",
+                "position": [0, 3, 13],
+                "rotation": [-10, 0, 0],
+                "components": [
+                    { "type": "Camera", "cameraType": "perspective", "fovY": 60, "near": 0.1, "far": 200 },
+                    { "type": "Free Camera Controller", "rotationSensitivity": 0.004, "positionSensitivity": 4, "speedupFactor": 4 }
+                ]
+            },
+            {
+                "name": "ground",
+                "scale": [60, 1, 60],
+                "components": [ { "type": "Mesh Renderer", "mesh": "plane", "material": "ground" } ]
+            },
+            {
+                "name": "brick-tower",
+                "position": [-6, 0, -2],
+                "children": [
+                    { "name": "base",  "position": [0, 1, 0],   "scale": [2, 2, 2],       "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" } ] },
+                    { "name": "top",   "position": [0, 2.75, 0], "scale": [1.4, 1.5, 1.4], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" } ] },
+                    { "name": "orb",   "position": [0, 4.1, 0], "scale": 0.6,             "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "marble" } ] }
+                ]
+            },
+            {
+                "name": "spinning-torus",
+                "position": [6, 2, -2],
+                "rotation": [0, 0, 0],
+                "scale": 1.5,
+                "components": [
+                    { "type": "Mesh Renderer", "mesh": "torus", "material": "checkers" },
+                    { "type": "Movement", "angularVelocity": [40, 25, 0] }
+                ]
+            },
+            {
+                // A small "solar system" to show the scene graph: the moon orbits the planet, which orbits the sun.
+                // Only the pivots rotate; the children follow because their transforms are relative to their parent.
+                "name": "solar-system",
+                "position": [0, 5, -8],
+                "components": [ { "type": "Movement", "angularVelocity": [0, 30, 0] } ],
+                "children": [
+                    { "name": "sun", "scale": 1.2, "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "gold" } ] },
+                    {
+                        "name": "planet-pivot",
+                        "position": [4, 0, 0],
+                        "components": [ { "type": "Movement", "angularVelocity": [0, 120, 0] } ],
+                        "children": [
+                            { "name": "planet", "scale": 0.5, "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "blue" } ] },
+                            { "name": "moon", "position": [1.1, 0, 0], "scale": 0.2, "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "gray" } ] }
+                        ]
+                    }
+                ]
+            },
+            {
+                // The team's Phase 1 shapes, standing on pedestals and slowly turning (they are two-sided).
+                "name": "shapes",
+                "position": [0, 0, 2],
+                "children": [
+                    { "name": "star-pedestal", "position": [-3, 0.25, 0], "scale": [1, 0.5, 1], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "marble" } ] },
+                    { "name": "star", "position": [-3, 1.6, 0], "components": [ { "type": "Mesh Renderer", "mesh": "star", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, 45, 0] } ] },
+                    { "name": "heart-pedestal", "position": [0, 0.25, 0], "scale": [1, 0.5, 1], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "marble" } ] },
+                    { "name": "heart", "position": [0, 1.6, 0], "components": [ { "type": "Mesh Renderer", "mesh": "heart", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, -45, 0] } ] },
+                    { "name": "smiley-pedestal", "position": [3, 0.25, 0], "scale": [1, 0.5, 1], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "marble" } ] },
+                    { "name": "smiley", "position": [3, 1.6, 0], "components": [ { "type": "Mesh Renderer", "mesh": "smiley", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, 45, 0] } ] }
+                ]
+            },
+            {
+                // Overlapping transparent panes: they are only blended correctly because they are drawn far to near.
+                // The plane mesh faces +Y, so each pane is rotated 90 degrees around X to stand up and face +Z.
+                "name": "glass-panes",
+                "position": [0, 1.5, 6],
+                "children": [
+                    { "name": "red",   "position": [-0.8, 0, -1.0], "rotation": [90, 0, 0], "scale": [2, 1, 2], "components": [ { "type": "Mesh Renderer", "mesh": "plane", "material": "red-glass" } ] },
+                    { "name": "green", "position": [0, 0.3, 0],     "rotation": [90, 0, 0], "scale": [2, 1, 2], "components": [ { "type": "Mesh Renderer", "mesh": "plane", "material": "green-glass" } ] },
+                    { "name": "blue",  "position": [0.8, 0, 1.0],   "rotation": [90, 0, 0], "scale": [2, 1, 2], "components": [ { "type": "Mesh Renderer", "mesh": "plane", "material": "blue-glass" } ] },
+                    { "name": "window-left",  "position": [-4, 0, 0], "rotation": [90, 30, 0], "scale": [2, 1, 2], "components": [ { "type": "Mesh Renderer", "mesh": "plane", "material": "glass" } ] },
+                    { "name": "window-right", "position": [4, 0, 0],  "rotation": [90, -30, 0], "scale": [2, 1, 2], "components": [ { "type": "Mesh Renderer", "mesh": "plane", "material": "glass" } ] }
+                ]
+            },
+            {
+                "name": "ghost",
+                "position": [-3, 1.2, 6],
+                "scale": 0.6,
+                "components": [
+                    { "type": "Mesh Renderer", "mesh": "sphere", "material": "ghost" },
+                    { "type": "Movement", "linearVelocity": [0, 0, 0] }
+                ]
+            }
+        ]
+    }
+}

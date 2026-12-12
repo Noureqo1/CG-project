@@ -1,9 +1,0 @@
-{
-	"InstallScripts" : 
-	[
-		"D:/ZC/CG/CG-project/build/cmake_install.cmake",
-		"D:/ZC/CG/CG-project/build/vendor/glfw/cmake_install.cmake",
-		"D:/ZC/CG/CG-project/build/vendor/glfw/src/cmake_install.cmake"
-	],
-	"Parallel" : false
-}

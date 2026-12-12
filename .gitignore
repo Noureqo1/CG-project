@@ -7,3 +7,6 @@ claude/
 node_modules/
 dist/theme-verify/
 dist/ui-verify/
+
+# Build output (the course delivery excludes build files and executables)
+build/
