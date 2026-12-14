@@ -5,6 +5,7 @@
 #include <string>
 
 #include "engine/application.hpp"
+#include "game/register-game.hpp"
 
 // Usage: lab3.exe [-c <config file>] [-f <frames>] [-s <screenshot.png>]
 //   -c  The scene/config file to load (default: config/scene.jsonc). Paths inside it are relative to the working
@@ -39,6 +40,9 @@ int main(int argc, char** argv) {
         printf("Failed to parse the config file \"%s\": %s\n", config_path.c_str(), error.what());
         return 1;
     }
+
+    // The game's components and systems are added to the engine's factories before the scene is loaded.
+    register_game_types();
 
     Application app(config);
     return app.run(run_for_frames, screenshot_path);

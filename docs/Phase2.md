@@ -154,6 +154,12 @@ The same mechanism places the brick tower's parts and the glass panes relative t
 | `"movement"` | `MovementSystem` | `position += linearVelocity·dt`, `rotation += angularVelocity·dt` for every entity with a `Movement` component |
 | (the `"renderer"` section) | `ForwardRenderer` | Draws the frame (see below). It runs after the other systems |
 
+> **Added after Phase 2 (for the game, see [Game.md](Game.md)):**
+> - **Registration:** `register_component_type(name, factory)` and `register_system_type(name, factory)` let code outside the engine add its own types without editing these factories. The game registers its types from `main.cpp`.
+> - **New engine types:** the `Collider` and `Character Controller` components and the `"collision"` and `"character-controller"` systems.
+>
+> The demo scenes do not use any of them.
+
 Systems run in the order of the `systems` list in the file. Every speed is per second and multiplied by the frame's delta time, so motion does not depend on the frame rate.
 
 **The free camera controller** works as follows:

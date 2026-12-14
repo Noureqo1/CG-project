@@ -25,6 +25,7 @@ class Application {
     World world;
     std::vector<System*> systems; // Run in the order they appear in the scene file
     ForwardRenderer* renderer = nullptr; // Runs after all the other systems
+    bool reload_requested = false;       // Set by request_reload(), handled at the end of the frame
 
     bool load_scene(const json& scene);
     void unload_scene();
@@ -42,6 +43,11 @@ public:
     GLFWwindow* get_window() const { return window; }
     Input& get_input() { return input; }
     World& get_world() { return world; }
+
+    // Asks to unload the scene and load it again from the config file (e.g. to restart a game).
+    // It happens at the end of the current frame, not immediately: the system asking for it is still running,
+    // and unloading the scene deletes the systems and entities.
+    void request_reload() { reload_requested = true; }
 
     // The size of the window's framebuffer in pixels (use it for the viewport and the aspect ratio).
     glm::ivec2 get_framebuffer_size() const {

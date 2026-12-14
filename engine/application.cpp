@@ -73,6 +73,18 @@ int Application::run(int run_for_frames, const std::string& screenshot_path) {
         // Entities removed during this frame are deleted now that no system is looping over them.
         world.delete_marked_entities();
 
+        // A reload requested during this frame is done now that no system is running.
+        if(reload_requested) {
+            reload_requested = false;
+            unload_scene();
+            if(!load_scene(config.value("scene", json::object()))) {
+                exit_code = 1;
+                glfwSetWindowShouldClose(window, GLFW_TRUE);
+            }
+            // Loading takes time; don't count it in the next frame's delta time.
+            last_time = glfwGetTime();
+        }
+
         frame++;
         if(run_for_frames > 0 && frame >= run_for_frames) {
             if(!screenshot_path.empty() && !save_screenshot(screenshot_path)) exit_code = 1;

@@ -2,6 +2,7 @@
 # Usage: make [target]   e.g. make run
 #   make / make build   Configure (if needed) and build
 #   make run            Build, then run the engine with the scene in CONFIG (from the project root)
+#   make play           Build, then run the game (config/game.jsonc)
 #   make configure      (Re)generate the CMake/Ninja build files
 #   make clean          Delete the build folder
 #   make rebuild        clean + build
@@ -20,7 +21,7 @@ CONFIG ?= config/scene.jsonc
 # Prefix that loads the MSVC compiler environment before running a command.
 MSVC := call "$(VCVARS)" >nul 2>&1 &&
 
-.PHONY: all configure build run clean rebuild
+.PHONY: all configure build run play clean rebuild
 
 all: build
 
@@ -34,6 +35,10 @@ build:
 # The scene files use paths relative to the project root (assets/..., config/...), so the app runs from here.
 run: build
 	"$(BUILD_DIR)\$(EXE)" -c "$(CONFIG)"
+
+# The game: the same engine with the game scene.
+play: build
+	"$(BUILD_DIR)\$(EXE)" -c config/game.jsonc
 
 clean:
 	if exist "$(BUILD_DIR)" rmdir /s /q "$(BUILD_DIR)"

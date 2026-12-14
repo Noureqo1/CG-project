@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <string>
 
 #include "../deserialize-utils.hpp"
@@ -24,6 +25,11 @@ public:
 };
 
 // Creates a system from its type name in the scene file's "systems" list:
-//   "free-camera-controller", "movement"
-// Returns nullptr (and prints an error) if the type is unknown. To add a new system type, add it here.
+//   "free-camera-controller", "movement", "character-controller", "collision",
+//   or any type added with register_system_type.
+// Returns nullptr (and prints an error) if the type is unknown.
 System* create_system(const std::string& type);
+
+// Lets code outside the engine (e.g. a game) add its own system types without editing the engine.
+// Once registered, create_system(name) calls `factory` to create the system.
+void register_system_type(const std::string& name, std::function<System*()> factory);

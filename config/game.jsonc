@@ -1,0 +1,354 @@
+// "Shape Hunt": the game built on the Phase 2 engine. Run it with  make play  (or  build\lab3.exe -c config/game.jsonc).
+// Walk around the village and collect all the shapes before the time runs out.
+// Everything (map, items, rules, HUD) is defined here and read at run time: edit this file and restart, no rebuild needed.
+// All paths are relative to the project root.
+{
+    "window": {
+        "title": "Shape Hunt",
+        "size": { "width": 1280, "height": 720 },
+        "fullscreen": false
+    },
+    "scene": {
+        // ------------------------------------------------------------------ Assets ------------------------------------------------------------------
+        "assets": {
+            "shaders": {
+                "tinted":   { "vs": "assets/shaders/mesh.vert", "fs": "assets/shaders/tinted.frag" },
+                "textured": { "vs": "assets/shaders/mesh.vert", "fs": "assets/shaders/textured.frag" }
+            },
+            "textures": {
+                "ground": "assets/textures/ground.png",
+                "bricks": "assets/textures/bricks.png",
+                "marble": "assets/textures/marble.png",
+                "sky":    "assets/textures/sky.png"
+            },
+            "samplers": {
+                "default": { "MIN_FILTER": "GL_LINEAR_MIPMAP_LINEAR", "MAG_FILTER": "GL_LINEAR", "WRAP_S": "GL_REPEAT", "WRAP_T": "GL_REPEAT" },
+                "sky": { "MIN_FILTER": "GL_LINEAR", "MAG_FILTER": "GL_LINEAR", "WRAP_S": "GL_REPEAT", "WRAP_T": "GL_CLAMP_TO_EDGE" }
+            },
+            "meshes": {
+                "cube":   "assets/models/cube.obj",
+                "sphere": "assets/models/sphere.obj",
+                "plane":  "assets/models/plane.obj",
+                // The team's Phase 1 shapes are the items to collect
+                "star":   "builtin:star",
+                "heart":  "builtin:heart",
+                "smiley": "builtin:smiley"
+            },
+            "materials": {
+                // ---- Opaque materials ----
+                "ground": {
+                    "type": "textured", "shader": "textured", "texture": "ground", "sampler": "default",
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "bricks": {
+                    "type": "textured", "shader": "textured", "texture": "bricks", "sampler": "default",
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "marble": {
+                    "type": "textured", "shader": "textured", "texture": "marble", "sampler": "default",
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "roof": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.6, 0.2, 0.15, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "wood": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.45, 0.3, 0.15, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "leaves": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.2, 0.6, 0.25, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "player-body": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.25, 0.45, 1.0, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "player-head": {
+                    "type": "tinted", "shader": "tinted", "tint": [1.0, 0.8, 0.6, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                "dark": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.15, 0.15, 0.2, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true } }
+                },
+                // The Phase 1 shapes are flat, so they are drawn two-sided. The white tint keeps their vertex colors.
+                "shape": {
+                    "type": "tinted", "shader": "tinted", "tint": [1.0, 1.0, 1.0, 1.0],
+                    "pipelineState": { "faceCulling": { "enabled": false }, "depthTesting": { "enabled": true } }
+                },
+
+                // ---- Transparent materials ----
+                // The light beam above each item: additive blending (GL_ONE, GL_ONE) makes it glow, and it does not
+                // write depth, so it never hides anything.
+                "beam": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.35, 0.3, 0.05, 1.0], "transparent": true,
+                    "pipelineState": {
+                        "faceCulling": { "enabled": true }, "depthTesting": { "enabled": true },
+                        "blending": { "enabled": true, "sourceFactor": "GL_ONE", "destinationFactor": "GL_ONE" },
+                        "depthMask": false
+                    }
+                },
+                // The HUD: depth testing is OFF, so it is drawn over everything (even a wall closer than the HUD).
+                // "transparent" puts it in the last group of draw calls, after the scene and the sky.
+                "hud-on": {
+                    "type": "tinted", "shader": "tinted", "tint": [1.0, 0.8, 0.15, 1.0], "transparent": true,
+                    "pipelineState": {
+                        "faceCulling": { "enabled": true }, "depthTesting": { "enabled": false },
+                        "blending": { "enabled": true, "sourceFactor": "GL_SRC_ALPHA", "destinationFactor": "GL_ONE_MINUS_SRC_ALPHA" },
+                        "depthMask": false
+                    }
+                },
+                "hud-off": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.6, 0.6, 0.65, 0.45], "transparent": true,
+                    "pipelineState": {
+                        "faceCulling": { "enabled": true }, "depthTesting": { "enabled": false },
+                        "blending": { "enabled": true, "sourceFactor": "GL_SRC_ALPHA", "destinationFactor": "GL_ONE_MINUS_SRC_ALPHA" },
+                        "depthMask": false
+                    }
+                },
+                "hud-bar": {
+                    "type": "tinted", "shader": "tinted", "tint": [0.3, 0.9, 1.0, 0.9], "transparent": true,
+                    "pipelineState": {
+                        "faceCulling": { "enabled": true }, "depthTesting": { "enabled": false },
+                        "blending": { "enabled": true, "sourceFactor": "GL_SRC_ALPHA", "destinationFactor": "GL_ONE_MINUS_SRC_ALPHA" },
+                        "depthMask": false
+                    }
+                },
+
+                // ---- The sky (see config/scene.jsonc) ----
+                "sky": {
+                    "type": "textured", "shader": "textured", "texture": "sky", "sampler": "sky",
+                    "pipelineState": {
+                        "faceCulling": { "enabled": true, "culledFace": "GL_FRONT" },
+                        "depthTesting": { "enabled": true, "function": "GL_LEQUAL" },
+                        "depthMask": false
+                    }
+                }
+            }
+        },
+
+        // ------------------------------------------------------------------ Renderer ------------------------------------------------------------------
+        "renderer": {
+            "clearColor": [0.1, 0.1, 0.15, 1.0],
+            "sky": { "material": "sky" },
+            "postprocess": [
+                { "fs": "assets/shaders/postprocess/vignette.frag", "uniforms": { "strength": 0.6, "radius": 0.5 } }
+            ]
+        },
+
+        // ------------------------------------------------------------------ Systems ------------------------------------------------------------------
+        // Order matters: move the player, animate, push the player out of walls, then apply the game rules.
+        "systems": [
+            { "type": "character-controller" },
+            { "type": "movement" },
+            { "type": "collision" },
+            {
+                "type": "collect-game",
+                "title": "Shape Hunt",
+                "player": "player",        // The entity whose collider picks up the items
+                "timeLimit": 90,           // Seconds
+                "slotOnMaterial": "hud-on",
+                "slotOffMaterial": "hud-off"
+            }
+        ],
+
+        // ------------------------------------------------------------------ World ------------------------------------------------------------------
+        // The ground is 60 x 60 units, from -30 to 30 on X and Z. The unit cube goes from -0.5 to 0.5, so a box collider
+        // with the default halfSize (0.5) fits a cube mesh at any scale.
+        "world": [
+            // ---------------- The player ----------------
+            // The camera and the HUD are children, so they follow the player through the scene graph.
+            {
+                "name": "player",
+                "position": [0, 0, 22],
+                "components": [
+                    { "type": "Character Controller", "moveSpeed": 6, "sprintFactor": 1.8, "turnSensitivity": 0.004, "keyTurnSpeed": 150,
+                      "boundsMin": [-29.5, -29.5], "boundsMax": [29.5, 29.5] },
+                    { "type": "Collider", "shape": "sphere", "center": [0, 0.6, 0], "radius": 0.5, "dynamic": true }
+                ],
+                "children": [
+                    { "name": "body",  "position": [0, 0.6, 0],     "scale": [0.6, 1.0, 0.4],  "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "player-body" } ] },
+                    { "name": "head",  "position": [0, 1.35, 0],    "scale": 0.25,             "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "player-head" } ] },
+                    // The visor is on the front (-Z), so you can see which way the character faces
+                    { "name": "visor", "position": [0, 1.4, -0.22], "scale": [0.3, 0.08, 0.06], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "dark" } ] },
+                    {
+                        "name": "camera",
+                        "position": [0, 2.6, 5.5],
+                        "rotation": [-15, 0, 0],
+                        "components": [ { "type": "Camera", "cameraType": "perspective", "fovY": 60, "near": 0.1, "far": 200 } ],
+                        "children": [
+                            {
+                                // The HUD sits 1 unit in front of the camera (the camera looks down -Z).
+                                // At that distance the visible area is about 1.15 units tall, so y = 0.47 is near the top.
+                                "name": "hud",
+                                "position": [0, 0, -1],
+                                "children": [
+                                    // One slot per item: gray until that many items are collected, then gold
+                                    { "name": "slot-0", "position": [-0.315, 0.47, 0], "rotation": [25, 45, 0], "scale": 0.04, "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "hud-off" }, { "type": "Progress Slot", "index": 0 } ] },
+                                    { "name": "slot-1", "position": [-0.245, 0.47, 0], "rotation": [25, 45, 0], "scale": 0.04, "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "hud-off" }, { "type": "Progress Slot", "index": 1 } ] },
+                                    { "name": "slot-2", "position": [-0.175, 0.47, 0], "rotation": [25, 45, 0], "scale": 0.04, "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "hud-off" }, { "type": "Progress Slot", "index": 2 } ] },
+                                    { "name": "slot-3", "position": [-0.105, 0.47, 0], "rotation": [25, 45, 0], "scale": 0.04, "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "hud-off" }, { "type": "Progress Slot", "index": 3 } ] },
+                                    { "name": "slot-4", "position": [-0.035, 0.47, 0], "rotation": [25, 45, 0], "scale": 0.04, "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "hud-off" }, { "type": "Progress Slot", "index": 4 } ] },
+                                    { "name": "slot-5", "position": [0.035, 0.47, 0],  "rotation": [25, 45, 0], "scale": 0.04, "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "hud-off" }, { "type": "Progress Slot", "index": 5 } ] },
+                                    { "name": "slot-6", "position": [0.105, 0.47, 0],  "rotation": [25, 45, 0], "scale": 0.04, "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "hud-off" }, { "type": "Progress Slot", "index": 6 } ] },
+                                    { "name": "slot-7", "position": [0.175, 0.47, 0],  "rotation": [25, 45, 0], "scale": 0.04, "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "hud-off" }, { "type": "Progress Slot", "index": 7 } ] },
+                                    { "name": "slot-8", "position": [0.245, 0.47, 0],  "rotation": [25, 45, 0], "scale": 0.04, "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "hud-off" }, { "type": "Progress Slot", "index": 8 } ] },
+                                    { "name": "slot-9", "position": [0.315, 0.47, 0],  "rotation": [25, 45, 0], "scale": 0.04, "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "hud-off" }, { "type": "Progress Slot", "index": 9 } ] },
+
+                                    // The time bar's track: slightly further from the camera, so it is drawn before the bar (far to near)
+                                    { "name": "timer-track", "position": [0, 0.41, -0.01], "scale": [0.65, 0.026, 0.004], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "hud-off" } ] },
+                                    {
+                                        // The pivot is at the bar's left end and the system scales it on X. The mesh is a child
+                                        // that starts at x = 0 (center at 0.5, width 1), so the bar shrinks toward the left.
+                                        "name": "timer-bar",
+                                        "position": [-0.32, 0.41, 0],
+                                        "scale": [0.64, 1, 1],
+                                        "components": [ { "type": "Timer Bar", "fullScaleX": 0.64 } ],
+                                        "children": [
+                                            { "name": "timer-bar-fill", "position": [0.5, 0, 0], "scale": [1, 0.018, 0.005], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "hud-bar" } ] }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+
+            // ---------------- The map ----------------
+            {
+                "name": "ground",
+                "scale": [60, 1, 60],
+                "components": [ { "type": "Mesh Renderer", "mesh": "plane", "material": "ground" } ]
+            },
+            {
+                // The walls around the arena (solid box colliders)
+                "name": "walls",
+                "children": [
+                    { "name": "wall-north", "position": [0, 1, -30.5], "scale": [62, 2, 1], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                    { "name": "wall-south", "position": [0, 1, 30.5],  "scale": [62, 2, 1], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                    { "name": "wall-west",  "position": [-30.5, 1, 0], "scale": [1, 2, 62], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                    { "name": "wall-east",  "position": [30.5, 1, 0],  "scale": [1, 2, 62], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" }, { "type": "Collider", "shape": "box", "solid": true } ] }
+                ]
+            },
+
+            // Houses: brick walls (solid) with a roof on top. Only the walls need a collider.
+            { "name": "house-1", "position": [-10, 0, -6], "children": [
+                { "name": "walls", "position": [0, 1.5, 0], "scale": [4, 3, 4], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "roof",  "position": [0, 3.2, 0], "scale": [4.6, 0.4, 4.6], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "roof" } ] }
+            ] },
+            { "name": "house-2", "position": [10, 0, -6], "children": [
+                { "name": "walls", "position": [0, 1.5, 0], "scale": [4, 3, 4], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "roof",  "position": [0, 3.2, 0], "scale": [4.6, 0.4, 4.6], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "roof" } ] }
+            ] },
+            { "name": "house-3", "position": [0, 0, -18], "children": [
+                { "name": "walls", "position": [0, 2, 0], "scale": [8, 4, 4], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "roof",  "position": [0, 4.2, 0], "scale": [8.6, 0.4, 4.6], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "roof" } ] }
+            ] },
+            { "name": "house-4", "position": [-20, 0, 12], "children": [
+                { "name": "walls", "position": [0, 1.5, 0], "scale": [4, 3, 4], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "roof",  "position": [0, 3.2, 0], "scale": [4.6, 0.4, 4.6], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "roof" } ] }
+            ] },
+            { "name": "house-5", "position": [20, 0, 12], "children": [
+                { "name": "walls", "position": [0, 1.5, 0], "scale": [4, 3, 4], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "roof",  "position": [0, 3.2, 0], "scale": [4.6, 0.4, 4.6], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "roof" } ] }
+            ] },
+            { "name": "house-6", "position": [-20, 0, -22], "children": [
+                { "name": "walls", "position": [0, 1.5, 0], "scale": [4, 3, 4], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "roof",  "position": [0, 3.2, 0], "scale": [4.6, 0.4, 4.6], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "roof" } ] }
+            ] },
+
+            // A landmark tower (as in the Phase 2 demo); its base is solid
+            { "name": "tower", "position": [22, 0, -24], "children": [
+                { "name": "base", "position": [0, 1, 0],    "scale": 2,               "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "top",  "position": [0, 2.75, 0], "scale": [1.4, 1.5, 1.4], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "bricks" } ] },
+                { "name": "orb",  "position": [0, 4.1, 0],  "scale": 0.6,             "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "marble" } ] }
+            ] },
+
+            // Trees: a trunk (solid) and a sphere of leaves. You can walk under the leaves.
+            { "name": "tree-1", "position": [-4, 0, 6], "children": [
+                { "name": "trunk",  "position": [0, 1, 0],   "scale": [0.5, 2, 0.5], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "wood" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "leaves", "position": [0, 2.8, 0], "scale": 1.2,           "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "leaves" } ] }
+            ] },
+            { "name": "tree-2", "position": [5, 0, 8], "children": [
+                { "name": "trunk",  "position": [0, 1, 0],   "scale": [0.5, 2, 0.5], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "wood" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "leaves", "position": [0, 2.8, 0], "scale": 1.2,           "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "leaves" } ] }
+            ] },
+            { "name": "tree-3", "position": [-16, 0, -14], "children": [
+                { "name": "trunk",  "position": [0, 1, 0],   "scale": [0.5, 2, 0.5], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "wood" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "leaves", "position": [0, 2.8, 0], "scale": 1.2,           "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "leaves" } ] }
+            ] },
+            { "name": "tree-4", "position": [16, 0, -16], "children": [
+                { "name": "trunk",  "position": [0, 1, 0],   "scale": [0.5, 2, 0.5], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "wood" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "leaves", "position": [0, 2.8, 0], "scale": 1.2,           "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "leaves" } ] }
+            ] },
+            { "name": "tree-5", "position": [24, 0, -4], "children": [
+                { "name": "trunk",  "position": [0, 1, 0],   "scale": [0.5, 2, 0.5], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "wood" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "leaves", "position": [0, 2.8, 0], "scale": 1.2,           "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "leaves" } ] }
+            ] },
+            { "name": "tree-6", "position": [-24, 0, 0], "children": [
+                { "name": "trunk",  "position": [0, 1, 0],   "scale": [0.5, 2, 0.5], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "wood" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "leaves", "position": [0, 2.8, 0], "scale": 1.2,           "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "leaves" } ] }
+            ] },
+            { "name": "tree-7", "position": [-10, 0, 22], "children": [
+                { "name": "trunk",  "position": [0, 1, 0],   "scale": [0.5, 2, 0.5], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "wood" }, { "type": "Collider", "shape": "box", "solid": true } ] },
+                { "name": "leaves", "position": [0, 2.8, 0], "scale": 1.2,           "components": [ { "type": "Mesh Renderer", "mesh": "sphere", "material": "leaves" } ] }
+            ] },
+
+            // ---------------- The items to collect ----------------
+            // Each item: a Collectible tag and a sphere Collider on the root, a spinning Phase 1 shape and a glowing beam
+            // as children (the beam shows where the item is from far away). Collecting the item removes its children too.
+            // The number of items is counted at the start, so items can be added or removed here (add HUD slots to match).
+            { "name": "item-1", "position": [0, 0, 10], "components": [ { "type": "Collectible" }, { "type": "Collider", "shape": "sphere", "center": [0, 1.2, 0], "radius": 0.9 } ], "children": [
+                { "name": "shape", "position": [0, 1.2, 0], "scale": 0.6, "components": [ { "type": "Mesh Renderer", "mesh": "star", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, 120, 0] } ] },
+                { "name": "beam",  "position": [0, 7, 0], "scale": [0.22, 12, 0.22], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "beam" } ] }
+            ] },
+            // Behind house 1
+            { "name": "item-2", "position": [-10, 0, -10.5], "components": [ { "type": "Collectible" }, { "type": "Collider", "shape": "sphere", "center": [0, 1.2, 0], "radius": 0.9 } ], "children": [
+                { "name": "shape", "position": [0, 1.2, 0], "scale": 0.6, "components": [ { "type": "Mesh Renderer", "mesh": "heart", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, 120, 0] } ] },
+                { "name": "beam",  "position": [0, 7, 0], "scale": [0.22, 12, 0.22], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "beam" } ] }
+            ] },
+            // Behind house 2
+            { "name": "item-3", "position": [10, 0, -10.5], "components": [ { "type": "Collectible" }, { "type": "Collider", "shape": "sphere", "center": [0, 1.2, 0], "radius": 0.9 } ], "children": [
+                { "name": "shape", "position": [0, 1.2, 0], "scale": 0.6, "components": [ { "type": "Mesh Renderer", "mesh": "smiley", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, 120, 0] } ] },
+                { "name": "beam",  "position": [0, 7, 0], "scale": [0.22, 12, 0.22], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "beam" } ] }
+            ] },
+            // Behind the big house 3, near the north wall
+            { "name": "item-4", "position": [0, 0, -24], "components": [ { "type": "Collectible" }, { "type": "Collider", "shape": "sphere", "center": [0, 1.2, 0], "radius": 0.9 } ], "children": [
+                { "name": "shape", "position": [0, 1.2, 0], "scale": 0.6, "components": [ { "type": "Mesh Renderer", "mesh": "star", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, 120, 0] } ] },
+                { "name": "beam",  "position": [0, 7, 0], "scale": [0.22, 12, 0.22], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "beam" } ] }
+            ] },
+            // South-west corner
+            { "name": "item-5", "position": [-26, 0, 26], "components": [ { "type": "Collectible" }, { "type": "Collider", "shape": "sphere", "center": [0, 1.2, 0], "radius": 0.9 } ], "children": [
+                { "name": "shape", "position": [0, 1.2, 0], "scale": 0.6, "components": [ { "type": "Mesh Renderer", "mesh": "heart", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, 120, 0] } ] },
+                { "name": "beam",  "position": [0, 7, 0], "scale": [0.22, 12, 0.22], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "beam" } ] }
+            ] },
+            // South-east corner
+            { "name": "item-6", "position": [26, 0, 26], "components": [ { "type": "Collectible" }, { "type": "Collider", "shape": "sphere", "center": [0, 1.2, 0], "radius": 0.9 } ], "children": [
+                { "name": "shape", "position": [0, 1.2, 0], "scale": 0.6, "components": [ { "type": "Mesh Renderer", "mesh": "smiley", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, 120, 0] } ] },
+                { "name": "beam",  "position": [0, 7, 0], "scale": [0.22, 12, 0.22], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "beam" } ] }
+            ] },
+            // Between house 4 and the west wall
+            { "name": "item-7", "position": [-23.5, 0, 12], "components": [ { "type": "Collectible" }, { "type": "Collider", "shape": "sphere", "center": [0, 1.2, 0], "radius": 0.9 } ], "children": [
+                { "name": "shape", "position": [0, 1.2, 0], "scale": 0.6, "components": [ { "type": "Mesh Renderer", "mesh": "star", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, 120, 0] } ] },
+                { "name": "beam",  "position": [0, 7, 0], "scale": [0.22, 12, 0.22], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "beam" } ] }
+            ] },
+            // In front of house 5
+            { "name": "item-8", "position": [20, 0, 7.5], "components": [ { "type": "Collectible" }, { "type": "Collider", "shape": "sphere", "center": [0, 1.2, 0], "radius": 0.9 } ], "children": [
+                { "name": "shape", "position": [0, 1.2, 0], "scale": 0.6, "components": [ { "type": "Mesh Renderer", "mesh": "heart", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, 120, 0] } ] },
+                { "name": "beam",  "position": [0, 7, 0], "scale": [0.22, 12, 0.22], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "beam" } ] }
+            ] },
+            // Behind the tower, north-east corner
+            { "name": "item-9", "position": [26, 0, -27], "components": [ { "type": "Collectible" }, { "type": "Collider", "shape": "sphere", "center": [0, 1.2, 0], "radius": 0.9 } ], "children": [
+                { "name": "shape", "position": [0, 1.2, 0], "scale": 0.6, "components": [ { "type": "Mesh Renderer", "mesh": "smiley", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, 120, 0] } ] },
+                { "name": "beam",  "position": [0, 7, 0], "scale": [0.22, 12, 0.22], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "beam" } ] }
+            ] },
+            // Behind house 6, north-west corner
+            { "name": "item-10", "position": [-25, 0, -27], "components": [ { "type": "Collectible" }, { "type": "Collider", "shape": "sphere", "center": [0, 1.2, 0], "radius": 0.9 } ], "children": [
+                { "name": "shape", "position": [0, 1.2, 0], "scale": 0.6, "components": [ { "type": "Mesh Renderer", "mesh": "star", "material": "shape" }, { "type": "Movement", "angularVelocity": [0, 120, 0] } ] },
+                { "name": "beam",  "position": [0, 7, 0], "scale": [0.22, 12, 0.22], "components": [ { "type": "Mesh Renderer", "mesh": "cube", "material": "beam" } ] }
+            ] }
+        ]
+    }
+}

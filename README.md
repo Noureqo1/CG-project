@@ -19,6 +19,13 @@ A forward renderer draws the opaque objects, then the sky, then the transparent 
 | `Left Shift` | Move faster |
 | `ESC` | Quit |
 
+### The game: Shape Hunt
+An open-world game built on the engine (`config/game.jsonc`, run with `make play`). Walk around a walled village and collect all 10 Phase 1 shapes before the 90-second timer runs out. Houses, trees and walls are solid.
+- **Controls:** `WASD` walk, hold left mouse or use `←`/`→` to turn, `Shift` sprint, `R` restart, `ESC` quit.
+- **Progress:** an in-world HUD (item slots and a time bar), plus the window title.
+
+The game's rules live in `game/` and plug into the engine through a registry, so the engine stays general-purpose. See [docs/Game.md](docs/Game.md).
+
 See [docs/Phase2.md](docs/Phase2.md) for the architecture, the scene file format and a discussion Q&A, and [docs/Phase1.md](docs/Phase1.md) for Phase 1 (window, shapes, input). [docs/CatchGame.md](docs/CatchGame.md) documents an earlier 2D exercise, kept in git history only.
 
 ## Requirements
@@ -42,6 +49,7 @@ All commands are in the [Makefile](Makefile). Each one loads the MSVC environmen
 | `make` / `make build` | Configure `build/` with CMake + Ninja (first time only), then build |
 | `make run` | Build, then run `build/lab3.exe` with `config/scene.jsonc` |
 | `make run CONFIG=config/scene-ortho.jsonc` | Run another scene |
+| `make play` | Build, then run the game (`config/game.jsonc`) |
 | `make configure` | Re-run CMake to regenerate the build files |
 | `make clean` | Delete the `build/` folder |
 | `make rebuild` | `clean` then `build` |
@@ -81,12 +89,14 @@ CG-project/
 │   ├── asset-loader.*  # AssetLoader<T>: name -> shared asset
 │   ├── deserialize-utils.*  # JSON -> glm, OpenGL constant names
 │   ├── ecs/            # World, Entity, Component, Transform
-│   ├── components/     # Camera, Mesh Renderer, Free Camera Controller, Movement
-│   ├── systems/        # Forward renderer, movement, free camera controller
+│   ├── components/     # Camera, Mesh Renderer, Free Camera Controller, Movement, Collider, Character Controller
+│   ├── systems/        # Forward renderer, movement, free camera controller, character controller, collision
+│   ├── physics/        # World-space colliders and overlap tests
 │   ├── material/       # PipelineState, Material, TintedMaterial, TexturedMaterial
 │   ├── mesh/           # Vertex, Mesh, OBJ loader, builtin meshes
 │   ├── shader/         # ShaderProgram
 │   └── texture/        # Texture2D, Sampler
+├── game/               # Shape Hunt: Collectible/HUD components, the collect-game system, register_game_types()
 ├── shapes/             # Phase 1 shapes (star, heart, smiley), usable as builtin meshes
 ├── assets/
 │   ├── shaders/        # mesh.vert, tinted.frag, textured.frag, fullscreen.vert, postprocess/*.frag
